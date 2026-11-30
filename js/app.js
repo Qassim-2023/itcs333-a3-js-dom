@@ -41,8 +41,15 @@
     }
 
     function showError(show) {
-      errorMsg.style.display = show ? '' : 'none';
-      errorMsg.hidden = !show;
+  if (show) {
+    errorMsg.classList.remove('hidden');
+    errorMsg.style.display = '';
+    errorMsg.hidden = false;
+  } else {
+    errorMsg.classList.add('hidden');
+    errorMsg.style.display = 'none';
+    errorMsg.hidden = true;
+  }
     }
 
     function addItem() {
