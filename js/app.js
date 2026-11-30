@@ -1,97 +1,114 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function () {
   'use strict';
 
-  const list = document.getElementById('todo-list');
-  const errorMsg = document.getElementById('error-msg');
-  const counter = document.getElementById('counter');
-  // ASSUMPTION: adjust these two IDs to match your index.html
-  const input = document.getElementById('todo-input') || document.querySelector('input[type="text"]');
-  const addBtn = document.getElementById('add-btn') || document.querySelector('button[type="submit"], #add-button');
+  var list = document.getElementById('todo-list');
+  var errorMsg = document.getElementById('error-msg');
+  var counter = document.getElementById('counter');
+  var input = document.querySelector('input');
+  var form = input.closest('form');
 
-  let filter = 'all';
-
-  function applyFilter() {
-    list.querySelectorAll('li').forEach((li) => {
-      const done = li.classList.contains('completed');
-      const show =
-        filter === 'all' ||
-        (filter === 'active' && !done) ||
-        (filter === 'done' && done);
-      li.hidden = !show;
-      li.style.display = show ? '' : 'none';
-    });
+  // Find the add button: any button that isn't a filter or a delete button
+  var addBtn = null;
+  var buttons = document.getElementsByTagName('button');
+  for (var i = 0; i < buttons.length; i++) {
+    var id = buttons[i].id || '';
+    if (id.indexOf('filter') !== 0 && !buttons[i].classList.contains('delete-btn')) {
+      addBtn = buttons[i];
+      break;
+    }
   }
 
-  function updateCounter() {
-    const left = list.querySelectorAll('li:not(.completed)').length;
+  var currentFilter = 'all';
+
+  function refresh() {
+    var left = 0;
+    for (var i = 0; i < list.children.length; i++) {
+      var li = list.children[i];
+      var done = li.classList.contains('completed');
+      if (!done) left++;
+      var show = currentFilter === 'all' ||
+        (currentFilter === 'active' && !done) ||
+        (currentFilter === 'done' && done);
+      li.style.display = show ? '' : 'none';
+    }
     counter.textContent = left + ' item(s) left';
   }
 
-  function refresh() {
-    applyFilter();
-    updateCounter();
-  }
-
   function showError(show) {
-    errorMsg.hidden = !show;
     errorMsg.style.display = show ? '' : 'none';
+    errorMsg.hidden = !show;
   }
 
   function addItem() {
-    const text = input.value.trim();
-    if (!text) {
+    var text = input.value.trim();
+    if (text === '') {
       showError(true);
       return;
     }
     showError(false);
 
-    const li = document.createElement('li');
-    const span = document.createElement('span');
+    var li = document.createElement('li');
+    var span = document.createElement('span');
+    span.className = 'item-text';
     span.textContent = text;
-    const del = document.createElement('button');
+    var del = document.createElement('button');
     del.className = 'delete-btn';
+    del.type = 'button';
     del.textContent = 'Delete';
-    li.append(span, del);
+    li.appendChild(span);
+    li.appendChild(del);
     list.appendChild(li);
 
     input.value = '';
-    input.focus();
     refresh();
   }
 
-  // Add: button click and Enter key
-  if (addBtn) addBtn.addEventListener('click', (e) => { e.preventDefault(); addItem(); });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); addItem(); }
+  // Adding: button, Enter key, form submit
+  if (addBtn) {
+    addBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      addItem();
+    });
+  }
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addItem();
+    }
   });
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+    });
+  }
 
-  // Event delegation: ONE listener on the list handles toggle + delete
-  list.addEventListener('click', (e) => {
-    const del = e.target.closest('.delete-btn');
+  // Event delegation: ONE listener on the list (toggle + delete)
+  list.addEventListener('click', function (e) {
+    var del = e.target.closest('.delete-btn');
     if (del) {
-      del.closest('li').remove();
+      list.removeChild(del.closest('li'));
       refresh();
       return;
     }
-    const li = e.target.closest('li');
-    if (li && list.contains(li)) {
+    var li = e.target.closest('li');
+    if (li) {
       li.classList.toggle('completed');
       refresh();
     }
   });
 
   // Filters
-  const filters = { 'filter-all': 'all', 'filter-active': 'active', 'filter-done': 'done' };
-  Object.keys(filters).forEach((id) => {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', () => { filter = filters[id]; refresh(); });
-  });
+  function setFilter(name) {
+    currentFilter = name;
+    refresh();
+  }
+  var fAll = document.getElementById('filter-all');
+  var fActive = document.getElementById('filter-active');
+  var fDone = document.getElementById('filter-done');
+  if (fAll) fAll.addEventListener('click', function () { setFilter('all'); });
+  if (fActive) fActive.addEventListener('click', function () { setFilter('active'); });
+  if (fDone) fDone.addEventListener('click', function () { setFilter('done'); });
 
   showError(false);
   refresh();
-});// ITCS333 A3 starter — implement the to-do app per README.
-// You may wrap everything in a DOMContentLoaded handler or an IIFE.
-// Requirements: add / toggle-complete / delete / filter / counter,
-// using event delegation on #todo-list.
-
-// TODO: your code here
+});
