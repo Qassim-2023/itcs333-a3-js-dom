@@ -1,114 +1,127 @@
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
   'use strict';
 
-  var list = document.getElementById('todo-list');
-  var errorMsg = document.getElementById('error-msg');
-  var counter = document.getElementById('counter');
-  var input = document.querySelector('input');
-  var form = input.closest('form');
+  var started = false;
 
-  // Find the add button: any button that isn't a filter or a delete button
-  var addBtn = null;
-  var buttons = document.getElementsByTagName('button');
-  for (var i = 0; i < buttons.length; i++) {
-    var id = buttons[i].id || '';
-    if (id.indexOf('filter') !== 0 && !buttons[i].classList.contains('delete-btn')) {
-      addBtn = buttons[i];
-      break;
+  function init() {
+    if (started) return;
+    started = true;
+
+    var list = document.getElementById('todo-list');
+    var errorMsg = document.getElementById('error-msg');
+    var counter = document.getElementById('counter');
+    var input = document.querySelector('input');
+    var form = input.closest('form');
+
+    // Find the add button: first button that isn't a filter or delete button
+    var addBtn = null;
+    var buttons = document.getElementsByTagName('button');
+    for (var i = 0; i < buttons.length; i++) {
+      var id = buttons[i].id || '';
+      if (id.indexOf('filter') !== 0 && !buttons[i].classList.contains('delete-btn')) {
+        addBtn = buttons[i];
+        break;
+      }
     }
-  }
 
-  var currentFilter = 'all';
+    var currentFilter = 'all';
 
-  function refresh() {
-    var left = 0;
-    for (var i = 0; i < list.children.length; i++) {
-      var li = list.children[i];
-      var done = li.classList.contains('completed');
-      if (!done) left++;
-      var show = currentFilter === 'all' ||
-        (currentFilter === 'active' && !done) ||
-        (currentFilter === 'done' && done);
-      li.style.display = show ? '' : 'none';
+    function refresh() {
+      var left = 0;
+      for (var j = 0; j < list.children.length; j++) {
+        var li = list.children[j];
+        var done = li.classList.contains('completed');
+        if (!done) left++;
+        var show = currentFilter === 'all' ||
+          (currentFilter === 'active' && !done) ||
+          (currentFilter === 'done' && done);
+        li.style.display = show ? '' : 'none';
+      }
+      counter.textContent = left + ' item(s) left';
     }
-    counter.textContent = left + ' item(s) left';
-  }
 
-  function showError(show) {
-    errorMsg.style.display = show ? '' : 'none';
-    errorMsg.hidden = !show;
-  }
-
-  function addItem() {
-    var text = input.value.trim();
-    if (text === '') {
-      showError(true);
-      return;
+    function showError(show) {
+      errorMsg.style.display = show ? '' : 'none';
+      errorMsg.hidden = !show;
     }
+
+    function addItem() {
+      var text = input.value.trim();
+      if (text === '') {
+        showError(true);
+        return;
+      }
+      showError(false);
+
+      var li = document.createElement('li');
+      var span = document.createElement('span');
+      span.className = 'item-text';
+      span.textContent = text;
+      var del = document.createElement('button');
+      del.className = 'delete-btn';
+      del.type = 'button';
+      del.textContent = 'Delete';
+      li.appendChild(span);
+      li.appendChild(del);
+      list.appendChild(li);
+
+      input.value = '';
+      refresh();
+    }
+
+    if (addBtn) {
+      addBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        addItem();
+      });
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addItem();
+      }
+    });
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        addItem();
+      });
+    }
+
+    // Event delegation: ONE listener on the list (toggle + delete)
+    list.addEventListener('click', function (e) {
+      var del = e.target.closest('.delete-btn');
+      if (del) {
+        list.removeChild(del.closest('li'));
+        refresh();
+        return;
+      }
+      var li = e.target.closest('li');
+      if (li) {
+        li.classList.toggle('completed');
+        refresh();
+      }
+    });
+
+    // Filters
+    function setFilter(name) {
+      currentFilter = name;
+      refresh();
+    }
+    var fAll = document.getElementById('filter-all');
+    var fActive = document.getElementById('filter-active');
+    var fDone = document.getElementById('filter-done');
+    if (fAll) fAll.addEventListener('click', function () { setFilter('all'); });
+    if (fActive) fActive.addEventListener('click', function () { setFilter('active'); });
+    if (fDone) fDone.addEventListener('click', function () { setFilter('done'); });
+
     showError(false);
-
-    var li = document.createElement('li');
-    var span = document.createElement('span');
-    span.className = 'item-text';
-    span.textContent = text;
-    var del = document.createElement('button');
-    del.className = 'delete-btn';
-    del.type = 'button';
-    del.textContent = 'Delete';
-    li.appendChild(span);
-    li.appendChild(del);
-    list.appendChild(li);
-
-    input.value = '';
     refresh();
   }
 
-  // Adding: button, Enter key, form submit
-  if (addBtn) {
-    addBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      addItem();
-    });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addItem();
-    }
-  });
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-    });
-  }
-
-  // Event delegation: ONE listener on the list (toggle + delete)
-  list.addEventListener('click', function (e) {
-    var del = e.target.closest('.delete-btn');
-    if (del) {
-      list.removeChild(del.closest('li'));
-      refresh();
-      return;
-    }
-    var li = e.target.closest('li');
-    if (li) {
-      li.classList.toggle('completed');
-      refresh();
-    }
-  });
-
-  // Filters
-  function setFilter(name) {
-    currentFilter = name;
-    refresh();
-  }
-  var fAll = document.getElementById('filter-all');
-  var fActive = document.getElementById('filter-active');
-  var fDone = document.getElementById('filter-done');
-  if (fAll) fAll.addEventListener('click', function () { setFilter('all'); });
-  if (fActive) fActive.addEventListener('click', function () { setFilter('active'); });
-  if (fDone) fDone.addEventListener('click', function () { setFilter('done'); });
-
-  showError(false);
-  refresh();
-});
+})();
